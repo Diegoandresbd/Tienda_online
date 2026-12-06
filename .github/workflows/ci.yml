@@ -1,0 +1,77 @@
+name: CI Tienda Online
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construir-y-probar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Obtener código
+        uses: actions/checkout@v4
+
+      - name: Crear archivo .env temporal para CI
+        run: |
+          echo "MYSQL_ROOT_PASSWORD=root_ci_password" > .env
+          echo "MYSQL_DATABASE=tienda_online" >> .env
+          echo "MYSQL_USER=admin_ci" >> .env
+          echo "MYSQL_PASSWORD=admin_ci_password" >> .env
+
+      - name: Validar docker compose
+        run: docker compose config -q
+
+      - name: Construir y levantar contenedores
+        run: docker compose up -d --build
+
+      - name: Esperar a que la aplicación Flask responda
+        run: |
+          echo "Esperando a que Flask inicie..."
+          for i in $(seq 1 30); do
+            if curl -s http://localhost:5000/ > /dev/null; then
+              echo "¡La aplicación ya responde!"
+              exit 0
+            fi
+            echo "Intento $i: esperando 2 segundos..."
+            sleep 2
+          done
+          echo "La aplicación no respondió a tiempo."
+          exit 1
+
+      - name: Probar consulta de productos
+        run: |
+          echo "Consultando /productos..."
+          curl -f http://localhost:5000/productos || exit 1
+
+      - name: Probar registro de cliente
+        run: |
+          echo "Registrando cliente de prueba..."
+          # Asumiendo que tu formulario espera 'nombre' y 'correo'
+          curl -f -X POST http://localhost:5000/registro \
+            -d "nombre=Cliente CI" \
+            -d "correo=ci_prueba@example.com" || exit 1
+
+      - name: Probar consulta de historial
+        run: |
+          echo "Verificando que el cliente se guardó..."
+          curl -s http://localhost:5000/historial | grep -q "ci_prueba@example.com" || exit 1
+
+      - name: Mostrar estado y logs si algo falla
+        if: failure()
+        run: |
+          docker compose ps
+          docker compose logs web
+          docker compose logs db
+
+      - name: Limpiar contenedores y volúmenes
+        if: always()
+        run: docker compose down --volumes
