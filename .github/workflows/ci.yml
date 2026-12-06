@@ -58,7 +58,7 @@ jobs:
           # Asumiendo que tu formulario espera 'nombre' y 'correo'
           curl -f -X POST http://localhost:5000/registro \
             -d "nombre=Cliente CI" \
-            -d "correo=ci_prueba@example.com" || exit 1
+            -d "email=ci_prueba@example.com" || exit 1
 
       - name: Probar consulta de historial
         run: |
