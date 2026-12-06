@@ -55,7 +55,7 @@ jobs:
       - name: Probar registro de cliente
         run: |
           echo "Registrando cliente de prueba..."
-          # Asumiendo que tu formulario espera 'nombre' y 'correo'
+          # Asumiendo que tu formulario espera 'nombre' y 'email' como campos
           curl -f -X POST http://localhost:5000/registro \
             -d "nombre=Cliente CI" \
             -d "email=ci_prueba@example.com" || exit 1
