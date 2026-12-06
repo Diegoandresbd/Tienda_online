@@ -37,7 +37,7 @@ def index():
     return render_template('index.html')
 
 # 2. Ruta para ver el Catálogo de Productos (Inventario)
-@app.route('/productos')
+@app.route('/productos -rotos')
 def productos():
     try:
         with get_db_cursor(dictionary=True) as (_, cursor):
